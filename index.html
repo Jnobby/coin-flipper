@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Colored Coin Flipper</title>
+    <title>Colored Coin Flipper - Material Progression</title>
     <style>
         /* --- 1. FIGMA DESIGN VALUES --- */
         :root {
             --game-bg: #2D3748;          
             --card-bg: #5C667A;          
             --card-border: #718096;      
-            --accent-gold: #FFB800;      
+            --accent-gold: #FFB800; /* Controls current coin/stat accent color */     
+            --button-gold: #FFB800; /* Locked button background color */
             
             --text-light: #FFFFFF;
             --text-muted: #CBD5E0;
@@ -36,6 +37,29 @@
             align-items: center;
             height: 100vh;
             overflow: hidden;
+            position: relative;
+        }
+
+        /* JUICE: Full-Screen Flash Overlay */
+        #flash-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #FFFFFF;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .flash-active {
+            animation: screenFlash 0.25s ease-out forwards;
+        }
+
+        @keyframes screenFlash {
+            0% { opacity: 0.7; }
+            100% { opacity: 0; }
         }
 
         /* Header Container */
@@ -67,25 +91,26 @@
             font-size: 2rem;
             font-weight: bold;
             color: var(--accent-gold); 
+            transition: color 0.2s ease;
         }
 
-        /* Game Middle Area (UPDATED FOR DESIGNER GRID) */
+        /* Game Middle Area */
         .game-middle {
             flex: 1;
             display: flex;
-            flex-direction: column; /* Stack components cleanly from the top down */
+            flex-direction: column; 
             align-items: center;
-            justify-content: flex-start; /* Pull content to the top anchor */
+            justify-content: flex-start; 
             width: 100%;
             position: relative;
             perspective: 1000px;
         }
 
-        /* The Coin: locked in with exactly 24px of breathing room from the counter */
+        /* The Coin */
         .coin-target {
             width: 200px;
             height: 200px;
-            margin-top: 24px; /* FIXED: Precise pixel spacing matching Figma layout specs */
+            margin-top: 24px; 
             background-color: var(--accent-gold);
             color: #2D3748; 
             border-radius: 50%;
@@ -97,7 +122,7 @@
             cursor: pointer;
             text-align: center;
             transform-style: preserve-3d;
-            transition: transform 0.08s ease-in-out;
+            transition: transform 0.08s ease-in-out, background-color 0.2s ease, color 0.2s ease;
             box-shadow: 0 8px 20px rgba(0,0,0,0.2);
         }
 
@@ -105,7 +130,7 @@
             transform: scale(0.94);
         }
 
-        /* JUICE: Floating '+1' Popups */
+        /* JUICE: Standard Floating Text */
         .floating-text {
             position: absolute;
             font-weight: 900;
@@ -117,9 +142,26 @@
             text-shadow: 0 4px 12px rgba(0,0,0,0.6);
         }
 
+        /* JUICE OVERDRIVE: Critical text presentation */
+        .floating-text.crit {
+            color: #FF2E2E; 
+            font-size: 3.5rem; 
+            text-shadow: 0 0 20px rgba(255, 46, 46, 0.9), 0 4px 15px rgba(0,0,0,0.9);
+            z-index: 50;
+            animation: critFloatAndLinger 1.2s cubic-bezier(0.25, 1.5, 0.5, 1) forwards;
+        }
+
         @keyframes floatUpAndFade {
             0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6) translateY(0); }
             100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2) translateY(-120px); }
+        }
+
+        @keyframes critFloatAndLinger {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3) rotate(-10deg); }
+            15% { transform: translate(-50%, -50%) scale(1.3) rotate(5deg); }
+            30% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); }
+            75% { opacity: 1; transform: translate(-50%, -50%) scale(1) translateY(-30px) rotate(-3deg); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8) translateY(-160px) rotate(5deg); }
         }
 
         /* Shop Area */
@@ -129,8 +171,10 @@
             padding: calc(var(--spacing-unit) * 3);
             display: flex;
             flex-direction: column;
-            gap: calc(var(--spacing-unit) * 3);
-            margin-bottom: calc(var(--spacing-unit) * 4);
+            gap: calc(var(--spacing-unit) * 2.5);
+            margin-bottom: calc(var(--spacing-unit) * 2);
+            overflow-y: auto;
+            max-height: 50vh;
         }
 
         .section-title {
@@ -144,7 +188,7 @@
             background-color: var(--card-bg);
             border: 2px solid var(--card-border);
             border-radius: calc(var(--spacing-unit) * 2.5);
-            padding: calc(var(--spacing-unit) * 2.5) calc(var(--spacing-unit) * 3);
+            padding: calc(var(--spacing-unit) * 2) calc(var(--spacing-unit) * 3);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -163,8 +207,9 @@
             margin-top: 2px;
         }
 
+        /* Buttons: Locked explicitly to permanent gold */
         .buy-button {
-            background-color: var(--accent-gold);
+            background-color: var(--button-gold); 
             border: none;
             color: #2D3748;
             padding: calc(var(--spacing-unit) * 1.5) calc(var(--spacing-unit) * 4);
@@ -187,14 +232,9 @@
             box-shadow: none;
         }
 
-        .buy-button.owned {
+        .buy-button.maxed {
             background-color: #48BB78; 
             color: white;
-        }
-        
-        .buy-button.unequipped {
-            background-color: var(--card-border);
-            color: var(--text-light);
         }
 
         /* 3D rotation animation loop */
@@ -211,6 +251,10 @@
 </head>
 <body>
 
+    <!-- White Flash Layer -->
+    <div id="flash-overlay"></div>
+
+    <!-- 1. Header Area -->
     <div class="header-container">
         <div class="stats-block">
             <span>Credits</span>
@@ -220,16 +264,20 @@
         </div>
     </div>
 
+    <!-- 2. Middle Game Area -->
     <div class="game-middle" id="interactive-area">
         <div class="coin-target" id="game-coin">
-            Flip!
+            Gold!
         </div>
     </div>
 
+    <!-- 3. Bottom Shop Area -->
     <div class="shop-area">
         
+        <!-- Upgrades Section -->
         <div>
             <div class="section-title">Upgrades</div>
+            
             <div class="shop-card">
                 <div>
                     <div class="item-name">Auto-Flipper</div>
@@ -237,14 +285,23 @@
                 </div>
                 <button class="buy-button" id="buy-flipper-btn">Cost: 10</button>
             </div>
-        </div>
 
-        <div>
-            <div class="section-title">Coin Skins</div>
             <div class="shop-card">
                 <div>
-                    <div class="item-name" id="skin-title">Penny Black</div>
-                    <div class="item-subtitle" id="skin-subtitle">Old School Cash</div>
+                    <div class="item-name">Lucky Flip</div>
+                    <div class="item-subtitle" id="crit-desc">Crit Chance: 5% (5x Multiplier)</div>
+                </div>
+                <button class="buy-button" id="buy-crit-btn">Cost: 25</button>
+            </div>
+        </div>
+
+        <!-- Skins Section -->
+        <div>
+            <div class="section-title">Coin Upgrades</div>
+            <div class="shop-card">
+                <div>
+                    <div class="item-name" id="skin-title">Next Tier: Bronze</div>
+                    <div class="item-subtitle" id="skin-subtitle">Upgrade your base currency value.</div>
                 </div>
                 <button class="buy-button" id="buy-skin-btn">Cost: 50</button>
             </div>
@@ -252,17 +309,31 @@
 
     </div>
 
+    <!-- --- ENGINE --- -->
     <script>
+        // Define our precise material skin progression details
+        const SKIN_TIERS = [
+            { id: 'gold_initial', name: 'Default Gold', label: 'Gold!', cost: 0,     val: 1,  color: '#FFB800', text: '#2D3748' },
+            { id: 'bronze',       name: 'Bronze Tier',  label: 'Bronze', cost: 50,    val: 2,  color: '#CD7F32', text: '#FFFFFF' },
+            { id: 'silver',       name: 'Silver Tier',  label: 'Silver', cost: 250,   val: 5,  color: '#E2E8F0', text: '#2D3748' },
+            { id: 'gold_true',    name: 'Pure Gold',    label: 'Gold!!', cost: 1000,  val: 15, color: '#FFD700', text: '#2D3748' },
+            { id: 'platinum',     name: 'Platinum Elite',label: 'Plat!',  cost: 5000,  val: 50, color: '#E5EAF5', text: '#1A202C' }
+        ];
+
         let gameState = {
             credits: 0,
-            creditValue: 1,
+            creditValue: 1, // Will scale up dramatically with skin tiers
+            
             autoFlippers: 0,
             flipperCost: 10,
             flipperPower: 1,
             
-            hasSilverSkin: false,
-            skinCost: 50,
-            currentSkin: 'default'
+            critChance: 0.05,       
+            critCost: 25,           
+            critLevel: 0,           
+            critMultiplier: 5,      
+            
+            currentSkinIndex: 0 // Index pointing to current active tier in SKIN_TIERS
         };
 
         const creditDisplay = document.getElementById('credit-display');
@@ -274,6 +345,9 @@
         const buySkinBtn = document.getElementById('buy-skin-btn');
         const skinTitle = document.getElementById('skin-title');
         const skinSubtitle = document.getElementById('skin-subtitle');
+        const flashOverlay = document.getElementById('flash-overlay');
+        const buyCritBtn = document.getElementById('buy-crit-btn');
+        const critDesc = document.getElementById('crit-desc');
 
         function handleManualFlip(event) {
             if (gameCoin.classList.contains('spinning')) {
@@ -281,9 +355,18 @@
                 void gameCoin.offsetWidth; 
             }
 
-            gameState.credits += gameState.creditValue;
-            createFloatingText(event.clientX, event.clientY, `+${gameState.creditValue}`);
+            let isCrit = Math.random() < gameState.critChance;
+            let finalPayout = gameState.creditValue;
             
+            if (isCrit) {
+                finalPayout = finalPayout * gameState.critMultiplier;
+                createFloatingText(event.clientX, event.clientY, `CRIT! +${finalPayout}`, true);
+                triggerFlash(); 
+            } else {
+                createFloatingText(event.clientX, event.clientY, `+${finalPayout}`, false);
+            }
+            
+            gameState.credits += finalPayout;
             gameCoin.classList.add('spinning');
             updateUI();
         }
@@ -292,6 +375,16 @@
             if (e.animationName === 'verticalFlip') {
                 gameCoin.classList.remove('spinning');
             }
+        });
+
+        function triggerFlash() {
+            flashOverlay.classList.remove('flash-active');
+            void flashOverlay.offsetWidth; 
+            flashOverlay.classList.add('flash-active');
+        }
+
+        flashOverlay.addEventListener('animationend', () => {
+            flashOverlay.classList.remove('flash-active');
         });
 
         function buyAutoFlipper() {
@@ -303,77 +396,99 @@
             }
         }
 
-        function handleSkinButton() {
-            if (!gameState.hasSilverSkin) {
-                if (gameState.credits >= gameState.skinCost) {
-                    gameState.credits -= gameState.skinCost;
-                    gameState.hasSilverSkin = true;
-                    gameState.currentSkin = 'silver';
-                }
-            } else {
-                gameState.currentSkin = (gameState.currentSkin === 'default') ? 'silver' : 'default';
+        function buyCriticalUpgrade() {
+            if (gameState.credits >= gameState.critCost) {
+                gameState.credits -= gameState.critCost;
+                gameState.critLevel += 1;
+                gameState.critChance += 0.05;
+                gameState.critCost = Math.floor(gameState.critCost * 2.2);
+                updateUI();
             }
-            updateUI();
         }
 
-        function createFloatingText(x, y, text) {
+        // Handles purchasing sequential material tiers
+        function handleSkinUpgrade() {
+            let nextIndex = gameState.currentSkinIndex + 1;
+            if (nextIndex < SKIN_TIERS.length) {
+                let nextTier = SKIN_TIERS[nextIndex];
+                if (gameState.credits >= nextTier.cost) {
+                    gameState.credits -= nextTier.cost;
+                    gameState.currentSkinIndex = nextIndex;
+                    gameState.creditValue = nextTier.val; // Scale the actual core coin return value
+                    updateUI();
+                }
+            }
+        }
+
+        function createFloatingText(x, y, text, isCrit) {
             const floatElement = document.createElement('div');
             floatElement.classList.add('floating-text');
+            if (isCrit) {
+                floatElement.classList.add('crit');
+            }
             floatElement.textContent = text;
             floatElement.style.left = `${x}px`;
             floatElement.style.top = `${y}px`;
             interactiveArea.appendChild(floatElement);
-            setTimeout(() => floatElement.remove(), 600);
+            
+            let duration = isCrit ? 1200 : 600;
+            setTimeout(() => floatElement.remove(), duration);
         }
 
+        // Modifying passive income loop to also respect our scaling coin values!
         setInterval(function() {
-            let passiveIncome = gameState.autoFlippers * gameState.flipperPower;
+            // Passive income scales safely alongside your core click power progression
+            let passiveIncome = gameState.autoFlippers * gameState.flipperPower * gameState.creditValue;
             gameState.credits += passiveIncome;
             updateUI();
         }, 1000);
 
         function updateUI() {
             creditDisplay.textContent = Math.floor(gameState.credits);
-            ppsDisplay.textContent = `${gameState.autoFlippers * gameState.flipperPower}/s`;
+            
+            // Scaled passive income calculation presentation
+            let currentPPS = gameState.autoFlippers * gameState.flipperPower * gameState.creditValue;
+            ppsDisplay.textContent = `${currentPPS}/s`;
             
             buyFlipperBtn.textContent = `Cost: ${gameState.flipperCost}`;
-            flipperDesc.textContent = `Owned: ${gameState.autoFlippers} (+${gameState.flipperPower}/s each)`;
+            flipperDesc.textContent = `Owned: ${gameState.autoFlippers} (+${gameState.flipperPower * gameState.creditValue}/s)`;
             buyFlipperBtn.disabled = (gameState.credits < gameState.flipperCost);
             
-            if (!gameState.hasSilverSkin) {
-                buySkinBtn.textContent = `Cost: ${gameState.skinCost}`;
-                buySkinBtn.disabled = (gameState.credits < gameState.skinCost);
-                buySkinBtn.className = 'buy-button';
+            buyCritBtn.textContent = `Cost: ${gameState.critCost}`;
+            critDesc.textContent = `Crit Chance: ${(gameState.critChance * 100).toFixed(0)}% (${gameState.critMultiplier}x Multiplier)`;
+            buyCritBtn.disabled = (gameState.credits < gameState.critCost);
+            
+            // Core Logic: Sequential Skin Button Render Engine
+            let currentTier = SKIN_TIERS[gameState.currentSkinIndex];
+            let nextIndex = gameState.currentSkinIndex + 1;
+
+            if (nextIndex < SKIN_TIERS.length) {
+                let nextTier = SKIN_TIERS[nextIndex];
+                skinTitle.textContent = `Next Up: ${nextTier.name}`;
+                skinSubtitle.textContent = `Each flip yields +${nextTier.val} credits.`;
+                buySkinBtn.textContent = `Cost: ${nextTier.cost}`;
+                buySkinBtn.disabled = (gameState.credits < nextTier.cost);
+                buySkinBtn.className = 'buy-button'; // Always stay locked to golden button scheme
             } else {
-                buySkinBtn.disabled = false;
-                if (gameState.currentSkin === 'silver') {
-                    buySkinBtn.textContent = "Equipped";
-                    buySkinBtn.className = 'buy-button owned';
-                } else {
-                    buySkinBtn.textContent = "Equip";
-                    buySkinBtn.className = 'buy-button unequipped';
-                }
+                // Maximum Platinum Level Reached
+                skinTitle.textContent = "Platinum Elite Maxed";
+                skinSubtitle.textContent = `Ultimate yield reached (+${currentTier.val}/flip!)`;
+                buySkinBtn.textContent = "MAXED";
+                buySkinBtn.disabled = true;
+                buySkinBtn.className = 'buy-button maxed';
             }
 
-            if (gameState.currentSkin === 'silver') {
-                document.documentElement.style.setProperty('--accent-gold', '#1A202C'); 
-                document.documentElement.style.setProperty('--text-dark', '#FFFFFF');
-                gameCoin.style.color = '#FFFFFF';
-                gameCoin.textContent = "Black!";
-                skinTitle.textContent = "Penny Black";
-                skinSubtitle.textContent = "Old School Cash";
-            } else {
-                document.documentElement.style.setProperty('--accent-gold', '#FFB800');
-                gameCoin.style.color = '#2D3748';
-                gameCoin.textContent = "Flip!";
-                skinTitle.textContent = "Default Gold";
-                skinSubtitle.textContent = "Standard Shiny Currency";
-            }
+            // Dynamically alter coin color profile tokens while shielding buttons safely
+            document.documentElement.style.setProperty('--accent-gold', currentTier.color);
+            gameCoin.style.backgroundColor = currentTier.color;
+            gameCoin.style.color = currentTier.text;
+            gameCoin.textContent = currentTier.label;
         }
 
         gameCoin.addEventListener('click', handleManualFlip);
         buyFlipperBtn.addEventListener('click', buyAutoFlipper);
-        buySkinBtn.addEventListener('click', handleSkinButton);
+        buyCritBtn.addEventListener('click', buyCriticalUpgrade);
+        buySkinBtn.addEventListener('click', handleSkinUpgrade);
 
         updateUI();
     </script>
