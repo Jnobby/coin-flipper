@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Colored Coin Flipper</title>
+    <style>
+        /* --- 1. FIGMA DESIGN VALUES --- */
+        :root {
+            --game-bg: #2D3748;          
+            --card-bg: #5C667A;          
+            --card-border: #718096;      
+            --accent-gold: #FFB800;      
+            
+            --text-light: #FFFFFF;
+            --text-muted: #CBD5E0;
+            --spacing-unit: 8px;
+        }
+
+        /* --- 2. LAYOUT & RESPONSIVE STRUCTURE --- */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--game-bg);
+            color: var(--text-light);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header Container */
+        .header-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            margin-top: calc(var(--spacing-unit) * 4);
+            padding: 0 calc(var(--spacing-unit) * 3);
+        }
+
+        /* Stats Block */
+        .stats-block {
+            background-color: transparent;
+            border: 2px solid var(--card-border);
+            border-radius: calc(var(--spacing-unit) * 2);
+            padding: calc(var(--spacing-unit) * 2) calc(var(--spacing-unit) * 4);
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            justify-content: center;
+            align-items: baseline;
+            font-size: 1.35rem;
+            color: var(--text-light);
+            gap: calc(var(--spacing-unit) * 1.5);
+        }
+
+        .stats-count {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent-gold); 
+        }
+
+        /* Game Middle Area (UPDATED FOR DESIGNER GRID) */
+        .game-middle {
+            flex: 1;
+            display: flex;
+            flex-direction: column; /* Stack components cleanly from the top down */
+            align-items: center;
+            justify-content: flex-start; /* Pull content to the top anchor */
+            width: 100%;
+            position: relative;
+            perspective: 1000px;
+        }
+
+        /* The Coin: locked in with exactly 24px of breathing room from the counter */
+        .coin-target {
+            width: 200px;
+            height: 200px;
+            margin-top: 24px; /* FIXED: Precise pixel spacing matching Figma layout specs */
+            background-color: var(--accent-gold);
+            color: #2D3748; 
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            font-weight: 900;
+            cursor: pointer;
+            text-align: center;
+            transform-style: preserve-3d;
+            transition: transform 0.08s ease-in-out;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .coin-target:active {
+            transform: scale(0.94);
+        }
+
+        /* JUICE: Floating '+1' Popups */
+        .floating-text {
+            position: absolute;
+            font-weight: 900;
+            font-size: 2.2rem;
+            color: var(--accent-gold);
+            pointer-events: none;
+            z-index: 10;
+            animation: floatUpAndFade 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.6);
+        }
+
+        @keyframes floatUpAndFade {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6) translateY(0); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2) translateY(-120px); }
+        }
+
+        /* Shop Area */
+        .shop-area {
+            width: 100%;
+            max-width: 480px;
+            padding: calc(var(--spacing-unit) * 3);
+            display: flex;
+            flex-direction: column;
+            gap: calc(var(--spacing-unit) * 3);
+            margin-bottom: calc(var(--spacing-unit) * 4);
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--text-light);
+            margin-bottom: calc(var(--spacing-unit) * 0.5);
+        }
+
+        .shop-card {
+            background-color: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: calc(var(--spacing-unit) * 2.5);
+            padding: calc(var(--spacing-unit) * 2.5) calc(var(--spacing-unit) * 3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        .item-name {
+            font-weight: bold;
+            font-size: 1.3rem;
+            color: var(--text-light);
+        }
+
+        .item-subtitle {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .buy-button {
+            background-color: var(--accent-gold);
+            border: none;
+            color: #2D3748;
+            padding: calc(var(--spacing-unit) * 1.5) calc(var(--spacing-unit) * 4);
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: calc(var(--spacing-unit) * 1.5);
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        .buy-button:active {
+            transform: scale(0.96);
+        }
+
+        .buy-button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .buy-button.owned {
+            background-color: #48BB78; 
+            color: white;
+        }
+        
+        .buy-button.unequipped {
+            background-color: var(--card-border);
+            color: var(--text-light);
+        }
+
+        /* 3D rotation animation loop */
+        @keyframes verticalFlip {
+            0% { transform: rotateX(0deg) scale(1); }
+            50% { transform: rotateX(180deg) scale(1.15); }
+            100% { transform: rotateX(360deg) scale(1); }
+        }
+
+        .spinning {
+            animation: verticalFlip 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <div class="stats-block">
+            <span>Credits</span>
+            <span class="stats-count" id="credit-display">0</span>
+            <span>Passive</span>
+            <span class="stats-count" id="pps-display">0/s</span>
+        </div>
+    </div>
+
+    <div class="game-middle" id="interactive-area">
+        <div class="coin-target" id="game-coin">
+            Flip!
+        </div>
+    </div>
+
+    <div class="shop-area">
+        
+        <div>
+            <div class="section-title">Upgrades</div>
+            <div class="shop-card">
+                <div>
+                    <div class="item-name">Auto-Flipper</div>
+                    <div class="item-subtitle" id="flipper-desc">Owned: 0 (+1/s each)</div>
+                </div>
+                <button class="buy-button" id="buy-flipper-btn">Cost: 10</button>
+            </div>
+        </div>
+
+        <div>
+            <div class="section-title">Coin Skins</div>
+            <div class="shop-card">
+                <div>
+                    <div class="item-name" id="skin-title">Penny Black</div>
+                    <div class="item-subtitle" id="skin-subtitle">Old School Cash</div>
+                </div>
+                <button class="buy-button" id="buy-skin-btn">Cost: 50</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let gameState = {
+            credits: 0,
+            creditValue: 1,
+            autoFlippers: 0,
+            flipperCost: 10,
+            flipperPower: 1,
+            
+            hasSilverSkin: false,
+            skinCost: 50,
+            currentSkin: 'default'
+        };
+
+        const creditDisplay = document.getElementById('credit-display');
+        const ppsDisplay = document.getElementById('pps-display');
+        const gameCoin = document.getElementById('game-coin');
+        const interactiveArea = document.getElementById('interactive-area');
+        const buyFlipperBtn = document.getElementById('buy-flipper-btn');
+        const flipperDesc = document.getElementById('flipper-desc');
+        const buySkinBtn = document.getElementById('buy-skin-btn');
+        const skinTitle = document.getElementById('skin-title');
+        const skinSubtitle = document.getElementById('skin-subtitle');
+
+        function handleManualFlip(event) {
+            if (gameCoin.classList.contains('spinning')) {
+                gameCoin.classList.remove('spinning');
+                void gameCoin.offsetWidth; 
+            }
+
+            gameState.credits += gameState.creditValue;
+            createFloatingText(event.clientX, event.clientY, `+${gameState.creditValue}`);
+            
+            gameCoin.classList.add('spinning');
+            updateUI();
+        }
+
+        gameCoin.addEventListener('animationend', (e) => {
+            if (e.animationName === 'verticalFlip') {
+                gameCoin.classList.remove('spinning');
+            }
+        });
+
+        function buyAutoFlipper() {
+            if (gameState.credits >= gameState.flipperCost) {
+                gameState.credits -= gameState.flipperCost;
+                gameState.autoFlippers += 1;
+                gameState.flipperCost = Math.floor(gameState.flipperCost * 1.5);
+                updateUI();
+            }
+        }
+
+        function handleSkinButton() {
+            if (!gameState.hasSilverSkin) {
+                if (gameState.credits >= gameState.skinCost) {
+                    gameState.credits -= gameState.skinCost;
+                    gameState.hasSilverSkin = true;
+                    gameState.currentSkin = 'silver';
+                }
+            } else {
+                gameState.currentSkin = (gameState.currentSkin === 'default') ? 'silver' : 'default';
+            }
+            updateUI();
+        }
+
+        function createFloatingText(x, y, text) {
+            const floatElement = document.createElement('div');
+            floatElement.classList.add('floating-text');
+            floatElement.textContent = text;
+            floatElement.style.left = `${x}px`;
+            floatElement.style.top = `${y}px`;
+            interactiveArea.appendChild(floatElement);
+            setTimeout(() => floatElement.remove(), 600);
+        }
+
+        setInterval(function() {
+            let passiveIncome = gameState.autoFlippers * gameState.flipperPower;
+            gameState.credits += passiveIncome;
+            updateUI();
+        }, 1000);
+
+        function updateUI() {
+            creditDisplay.textContent = Math.floor(gameState.credits);
+            ppsDisplay.textContent = `${gameState.autoFlippers * gameState.flipperPower}/s`;
+            
+            buyFlipperBtn.textContent = `Cost: ${gameState.flipperCost}`;
+            flipperDesc.textContent = `Owned: ${gameState.autoFlippers} (+${gameState.flipperPower}/s each)`;
+            buyFlipperBtn.disabled = (gameState.credits < gameState.flipperCost);
+            
+            if (!gameState.hasSilverSkin) {
+                buySkinBtn.textContent = `Cost: ${gameState.skinCost}`;
+                buySkinBtn.disabled = (gameState.credits < gameState.skinCost);
+                buySkinBtn.className = 'buy-button';
+            } else {
+                buySkinBtn.disabled = false;
+                if (gameState.currentSkin === 'silver') {
+                    buySkinBtn.textContent = "Equipped";
+                    buySkinBtn.className = 'buy-button owned';
+                } else {
+                    buySkinBtn.textContent = "Equip";
+                    buySkinBtn.className = 'buy-button unequipped';
+                }
+            }
+
+            if (gameState.currentSkin === 'silver') {
+                document.documentElement.style.setProperty('--accent-gold', '#1A202C'); 
+                document.documentElement.style.setProperty('--text-dark', '#FFFFFF');
+                gameCoin.style.color = '#FFFFFF';
+                gameCoin.textContent = "Black!";
+                skinTitle.textContent = "Penny Black";
+                skinSubtitle.textContent = "Old School Cash";
+            } else {
+                document.documentElement.style.setProperty('--accent-gold', '#FFB800');
+                gameCoin.style.color = '#2D3748';
+                gameCoin.textContent = "Flip!";
+                skinTitle.textContent = "Default Gold";
+                skinSubtitle.textContent = "Standard Shiny Currency";
+            }
+        }
+
+        gameCoin.addEventListener('click', handleManualFlip);
+        buyFlipperBtn.addEventListener('click', buyAutoFlipper);
+        buySkinBtn.addEventListener('click', handleSkinButton);
+
+        updateUI();
+    </script>
+</body>
+</html>
